@@ -1,0 +1,3 @@
+config LIFOX_MATH
+	def_bool y
+

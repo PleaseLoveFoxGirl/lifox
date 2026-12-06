@@ -1,0 +1,2 @@
+config SECURITY_LIFOX	ndef_bool y
+

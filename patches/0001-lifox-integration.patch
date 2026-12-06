@@ -1,0 +1,69 @@
+diff --git a/Kbuild b/Kbuild
+index a6a0192dea08..1e6ae7d034ee 100644
+--- a/Kbuild
++++ b/Kbuild
+@@ -93,6 +93,7 @@ prepare: $(offsets-file) missing-syscalls $(atomic-checks)
+ # Ordinary directory descending
+ # ---------------------------------------------------------------------------
+ 
++obj-y			+= math/
+ obj-y			+= init/
+ obj-y			+= usr/
+ obj-y			+= arch/$(SRCARCH)/
+diff --git a/Kconfig b/Kconfig
+index 307e581144de..ab8e2d725d71 100644
+--- a/Kconfig
++++ b/Kconfig
+@@ -32,3 +32,5 @@ source "lib/Kconfig.debug"
+ source "Documentation/Kconfig"
+ 
+ source "io_uring/Kconfig"
++
++source "math/Kconfig"
+diff --git a/fs/Kconfig b/fs/Kconfig
+index ffd64e33b4ed..78bd970e0350 100644
+--- a/fs/Kconfig
++++ b/fs/Kconfig
+@@ -427,3 +427,5 @@ config FDTABLE_KUNIT_TEST
+ 	  of the fdtable structure and allocation.
+ 
+ endmenu
++
++source "fs/lifoxfs/Kconfig"
+diff --git a/fs/Makefile b/fs/Makefile
+index 83704b01c1a4..571582ef58b5 100644
+--- a/fs/Makefile
++++ b/fs/Makefile
+@@ -123,3 +123,4 @@ obj-$(CONFIG_VBOXSF_FS)		+= vboxsf/
+ obj-$(CONFIG_ZONEFS_FS)		+= zonefs/
+ obj-$(CONFIG_BPF_LSM)		+= bpf_fs_kfuncs.o
+ obj-$(CONFIG_RESCTRL_FS)	+= resctrl/
++obj-$(CONFIG_LIFOXFS) += lifoxfs/
+diff --git a/net/core/Makefile b/net/core/Makefile
+index 212acb88ebd4..d6dbeb30529c 100644
+--- a/net/core/Makefile
++++ b/net/core/Makefile
+@@ -54,3 +54,4 @@ obj-$(CONFIG_DEBUG_NET) += lock_debug.o
+ obj-$(CONFIG_FAIL_SKB_REALLOC) += skb_fault_injection.o
+ 
+ obj-y				+= no_ipv6.o
++obj-y += in6addr.o
+diff --git a/security/Kconfig b/security/Kconfig
+index f7bf6cdc6229..e03248186d8a 100644
+--- a/security/Kconfig
++++ b/security/Kconfig
+@@ -303,3 +303,5 @@ source "security/Kconfig.hardening"
+ 
+ endmenu
+ 
++
++source "security/lifox/Kconfig"
+diff --git a/security/Makefile b/security/Makefile
+index 4601230ba442..8788e40c07c6 100644
+--- a/security/Makefile
++++ b/security/Makefile
+@@ -29,3 +29,4 @@ obj-$(CONFIG_SECURITY_IPE)		+= ipe/
+ 
+ # Object integrity file lists
+ obj-$(CONFIG_INTEGRITY)			+= integrity/
++obj-$(CONFIG_SECURITY_LIFOX) += lifox/
