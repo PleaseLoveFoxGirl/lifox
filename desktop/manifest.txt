@@ -1,0 +1,28 @@
+# level|name|deps|builder|meson-options|url|pre
+# The dependency chain these sources actually force, bottom up:
+#   glib 2.80 (distro 2.74) -> gobject-introspection 1.80 (1.74) -> gtk+ 3.24.43 (3.24.38)
+#   -> libxfce4util 4.21 -> xfconf 4.21 (distro 4.18) -> libxfce4ui 4.21 -> garcon/exo
+# A package only ever depends on lower levels, so each level can build in parallel.
+0|glib|-|fetch|introspection=false,man=false,gtk_doc=false|https://download.gnome.org/sources/glib/2.80/glib-2.80.0.tar.xz
+1|xfce4-dev-tools|glib|meson|
+1|gobject-introspection|glib|fetch||https://download.gnome.org/sources/gobject-introspection/1.80/gobject-introspection-1.80.1.tar.xz
+1|libdisplay-info|-|fetch||https://gitlab.freedesktop.org/emersion/libdisplay-info/-/archive/0.2.0/libdisplay-info-0.2.0.tar.gz
+2|gtk3|glib|fetch|introspection=false,gtk_doc=false,man=false,demos=false,examples=false,tests=false,wayland_backend=false|https://download.gnome.org/sources/gtk+/3.24/gtk+-3.24.43.tar.xz
+2|libxfce4util|glib,gobject-introspection|fetch|introspection=false|https://archive.xfce.org/src/xfce/libxfce4util/4.21/libxfce4util-4.21.1.tar.xz
+3|xfconf|xfce4-dev-tools,glib,libxfce4util|meson|introspection=false|
+3|libxfce4windowing|xfce4-dev-tools,glib,libdisplay-info|meson|x11=enabled,wayland=disabled||sed -i s/1.8.7/1.8.4/ meson.build
+3|tumbler|libxfce4util|meson|introspection=false|
+3|lightdm|glib,gtk3|auto|
+3|cairo|glib|fetch|tests=disabled|https://cairographics.org/releases/cairo-1.18.2.tar.xz
+4|libxfce4ui|libxfce4util,xfconf,gtk3|fetch|x11=enabled,wayland=disabled|https://archive.xfce.org/src/xfce/libxfce4ui/4.21/libxfce4ui-4.21.10.tar.xz|sed -i s/1.8.7/1.8.4/ meson.build
+4|pango|cairo,glib|fetch|tests=disabled|https://download.gnome.org/sources/pango/1.52/pango-1.52.1.tar.xz
+4|lightdm-gtk-greeter|lightdm,gtk3|fetch||https://github.com/Xubuntu/lightdm-gtk-greeter/releases/download/lightdm-gtk-greeter-2.0.9/lightdm-gtk-greeter-2.0.9.tar.gz
+5|garcon|libxfce4ui|fetch|introspection=false|https://archive.xfce.org/src/xfce/garcon/4.21/garcon-4.21.0.tar.xz
+5|exo|libxfce4ui|auto|||
+5|xfwm4|libxfce4windowing|meson|wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build
+6|xfce4-session|xfconf,garcon,exo,libxfce4ui|meson|wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build
+6|xfce4-appfinder|xfconf,garcon|meson|wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build
+7|xfce4-panel|xfconf,garcon,exo,cairo|meson|wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build
+7|xfdesktop|xfconf,garcon,exo,xfce4-session|meson|wayland=disabled,video-backdrop=false,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build; sed -i "s/1\.24\.2/1.22.0/" meson.build
+7|xfce4-settings|xfconf,libxfce4windowing,exo,xfce4-session|meson|x11=enabled,wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build; sed -i "s/1\.6\.0/1.5.0/" meson.build; sed -i "s/2\.15\.0/2.14.1/" meson.build; sed -i "s/1\.8\.1/1.8/" meson.build
+7|thunar|xfconf,exo,pango|meson|wayland=disabled,introspection=false||sed -i s/1.8.7/1.8.4/ meson.build

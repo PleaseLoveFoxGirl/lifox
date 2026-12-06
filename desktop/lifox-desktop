@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Lifox desktop entry: bus up -> session up. One command, one process tree.
+#   lifox-desktop            start the desktop session (needs a running X server)
+#   lifox-desktop --dm       start lightdm on top of the bus
+#   lifox-desktop --check    print what is missing without starting anything
+set -uo pipefail
+
+PREFIX=${PREFIX:-/opt/lifox-desktop}
+RUN=${LIFOX_RUN:-/run/lifox}
+SOCK=${LIFOX_BUS_SOCKET:-$RUN/bus}
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$SOCK"
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-$RUN}
+export PATH="$PREFIX/bin:$PATH"
+export XDG_DATA_DIRS="$PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIRS="$PREFIX/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "missing: $1" >&2; return 1; }; }
+
+check() {
+	local rc=0
+	for b in dbus-daemon xfce4-session xfwm4 xfce4-panel xfdesktop; do
+		need "$b" || rc=1
+	done
+	[ -x "$PREFIX/libexec/lifox-dbus" ] || { echo "missing: $PREFIX/libexec/lifox-dbus" >&2; rc=1; }
+	# the .desktop may land in the prefix or in the system xsessions dir
+	if [ ! -f "$PREFIX/share/xsessions/xfce.desktop" ] && [ ! -f /usr/share/xsessions/xfce.desktop ]; then
+		echo "missing: xsessions/xfce.desktop" >&2
+		rc=1
+	fi
+	return $rc
+}
+
+ensure_bus() {
+	[ -S "$SOCK" ] && return 0
+	mkdir -p "$RUN"
+	"$PREFIX/libexec/lifox-dbus" >/dev/null 2>&1 &
+	local sup=$!
+	for _ in $(seq 50); do [ -S "$SOCK" ] && return 0; sleep 0.1; done
+	echo "bus did not come up" >&2
+	kill "$sup" 2>/dev/null || true
+	return 1
+}
+
+case "${1:-}" in
+--check) check; exit $? ;;
+esac
+
+check || exit 1
+ensure_bus || exit 1
+
+if [ "${1:-}" = "--dm" ]; then
+	DM="$PREFIX/sbin/lightdm"
+	[ -x "$DM" ] || { echo "missing: $DM" >&2; exit 1; }
+	exec "$DM" --debug
+fi
+
+exec "$PREFIX/bin/xfce4-session"
