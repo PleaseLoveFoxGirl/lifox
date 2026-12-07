@@ -1,0 +1,65 @@
+{
+  "results": [
+    {
+      "mode": "basic",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/plain-basic.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "basic",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/plain-v1-basic.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "basic",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-basic.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "rewrite",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-rewrite.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "tamper",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-tamper.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "wrong",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-wrong-password.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "oldv1",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-old-v1.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "truncated",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-truncated.log",
+      "qemu_rc": 0
+    },
+    {
+      "mode": "corrupt",
+      "log": "/root/lifox-qemu-results/run-8jzul83e/sealed-corrupt-super.log",
+      "qemu_rc": 0
+    }
+  ],
+  "sealed_first": {
+    "block": 68,
+    "nonce": "49e1309ec529d761b6907e49a49edf688f6466f263c030d0",
+    "tag": "434be108f5c75f813b5ebda4ccfb17c1",
+    "ciphertext_hash": "df653c827159ec6e2e7135419522b03e6f7fa2d0a3bdf88b97cc36687693abb5"
+  },
+  "sealed_second": {
+    "block": 68,
+    "nonce": "2cbc6ba87b6d9a04290adc45a272c847f2e90b9f5146114f",
+    "tag": "3195fde0827e1e1ee2589990fea99058",
+    "ciphertext_hash": "44fe989450f7481683321e87a1a9acf111aa61bfab5c6c619576cd813c61230b"
+  },
+  "plaintext_marker_absent": true,
+  "kernel_sha256": "8b5c498c05362ad9b336329eaf3737722a6f21bcdaf0bfb0a9966bc7d90c4148",
+  "init_sha256": "7eda269a45fa9b2c89574424cc27b5ca61e7bd83e195fb3fcf85cc0b6813fd37",
+  "mkfs_sha256": "a9af0cfb871a9b9b37419d1f7e161e1468f94e12b2efed263df1af6dc851cfa5"
+}

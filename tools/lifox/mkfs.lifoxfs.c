@@ -7,9 +7,11 @@
  * The on-disk layout is written with explicit little endian offsets so that
  * the tool never depends on the compiler's struct packing.
  */
+#define _POSIX_C_SOURCE 200809L
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -157,10 +159,12 @@ static void hmac_sha256(const uint8_t *key, size_t klen,
 
 static void kdf(const char *pass, const uint8_t salt[16], uint8_t key[32])
 {
-	uint8_t u[32], t[32];
+	uint8_t u[32], t[32], initial[20];
 	int i, round;
 
-	hmac_sha256((const uint8_t *)pass, strlen(pass), salt, 16, t);
+	memcpy(initial, salt, 16);
+	initial[16] = 0; initial[17] = 0; initial[18] = 0; initial[19] = 1;
+	hmac_sha256((const uint8_t *)pass, strlen(pass), initial, sizeof(initial), t);
 	memcpy(u, t, 32);
 	for (round = 1; round < 4096; round++) {
 		hmac_sha256((const uint8_t *)pass, strlen(pass), u, 32, u);
@@ -174,10 +178,59 @@ static void kdf(const char *pass, const uint8_t salt[16], uint8_t key[32])
 static void put32(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = v >> (8 * i); }
 static void put64(uint8_t *p, uint64_t v) { for (int i = 0; i < 8; i++) p[i] = v >> (8 * i); }
 
+static int write_bytes(int fd, const uint8_t *buf, size_t len, off_t offset)
+{
+	size_t done = 0;
+
+	while (done < len) {
+		ssize_t n = pwrite(fd, buf + done, len - done, offset + done);
+
+		if (n < 0 && errno == EINTR)
+			continue;
+		if (n <= 0)
+			return -1;
+		done += (size_t)n;
+	}
+	return 0;
+}
+
 static int write_block(int fd, uint64_t blk, const uint8_t *buf)
 {
-	if (pwrite(fd, buf, BSIZE, (off_t)(blk * BSIZE)) != BSIZE)
+	if (blk > (uint64_t)INT64_MAX / BSIZE) {
+		errno = EOVERFLOW;
 		return -1;
+	}
+	return write_bytes(fd, buf, BSIZE, (off_t)(blk * BSIZE));
+}
+
+static int read_full(int fd, uint8_t *buf, size_t len)
+{
+	size_t done = 0;
+
+	while (done < len) {
+		ssize_t n = read(fd, buf + done, len - done);
+
+		if (n < 0 && errno == EINTR)
+			continue;
+		if (n <= 0)
+			return -1;
+		done += (size_t)n;
+	}
+	return 0;
+}
+
+static int parse_u64(const char *s, uint64_t *out)
+{
+	char *end;
+	unsigned long long value;
+
+	if (!s || !*s || *s == '-')
+		return -1;
+	errno = 0;
+	value = strtoull(s, &end, 10);
+	if (errno || *end)
+		return -1;
+	*out = (uint64_t)value;
 	return 0;
 }
 
@@ -202,24 +255,27 @@ int main(int argc, char **argv)
 	uint8_t sb[BSIZE], key[32], check[32], salt[16];
 	uint64_t total, bitmap_blocks, itab_blocks, data_start, free_blocks;
 	int fd, i, opt;
+	bool force = false;
 
-	while ((opt = getopt(argc, argv, "s:n:p:")) != -1) {
+	while ((opt = getopt(argc, argv, "fs:n:p:")) != -1) {
 		switch (opt) {
-		case 's': size_mib = strtoull(optarg, NULL, 10); break;
-		case 'n': inodes = strtoull(optarg, NULL, 10); break;
+		case 'f': force = true; break;
+		case 's': if (parse_u64(optarg, &size_mib)) return 2; break;
+		case 'n': if (parse_u64(optarg, &inodes)) return 2; break;
 		case 'p': pass = optarg; break;
 		default:
-			fprintf(stderr, "usage: %s [-s MiB] [-n inodes] [-p password] image\n", argv[0]);
+			fprintf(stderr, "usage: %s [-f] [-s MiB] [-n inodes] [-p password] image\n", argv[0]);
 			return 1;
 		}
 	}
 	if (optind >= argc) {
-		fprintf(stderr, "usage: %s [-s MiB] [-n inodes] [-p password] image\n", argv[0]);
+		fprintf(stderr, "usage: %s [-f] [-s MiB] [-n inodes] [-p password] image\n", argv[0]);
 		return 1;
 	}
 	image = argv[optind];
-	if (size_mib < 8 || inodes < 16 || inodes > 65536) {
-		fprintf(stderr, "mkfs.lifoxfs: size >= 8 MiB and 16 <= inodes <= 65536 required\n");
+	if (size_mib < 8 || size_mib > 16777216 || inodes < 16 || inodes > 65536 ||
+	    (pass && (!*pass || strlen(pass) > 127))) {
+		fprintf(stderr, "mkfs.lifoxfs: 8..16777216 MiB, 16..65536 inodes and a nonempty password required\n");
 		return 1;
 	}
 
@@ -237,8 +293,7 @@ int main(int argc, char **argv)
 	}
 	free_blocks = total - data_start;
 
-	unlink(image);
-	fd = open(image, O_RDWR | O_CREAT | O_TRUNC, 0644);
+	fd = open(image, O_RDWR | O_CREAT | (force ? O_TRUNC : O_EXCL), 0644);
 	if (fd < 0)
 		die("cannot create image");
 	if (ftruncate(fd, (off_t)(total * BSIZE)))
@@ -247,7 +302,7 @@ int main(int argc, char **argv)
 	/* superblock */
 	memset(sb, 0, sizeof(sb));
 	memcpy(sb, "LFXFS1", 6);
-	put32(sb + 8, 1);
+	put32(sb + 8, 2);
 	put32(sb + 12, BSIZE);
 	put64(sb + 16, total);
 	put64(sb + 24, 1);
@@ -264,7 +319,7 @@ int main(int argc, char **argv)
 
 		if (ur < 0)
 			die("cannot open /dev/urandom");
-		if (read(ur, salt, sizeof(salt)) != sizeof(salt))
+		if (read_full(ur, salt, sizeof(salt)))
 			die("cannot read salt");
 		close(ur);
 		kdf(pass, salt, key);
@@ -306,13 +361,16 @@ int main(int argc, char **argv)
 		memset(node, 0, sizeof(node));
 		p = node;
 		p[0] = 0xed; p[1] = 0x41;			/* S_IFDIR | 0755 */
-		put32(p + 12, 2);				/* nlink = 2 */
-		if (pwrite(fd, node, INODE_SIZE,
-			   (off_t)((1 + bitmap_blocks) * BSIZE + INODE_SIZE)) != INODE_SIZE)
+		put32(p + 36, 2);				/* nlink = 2 */
+		if (write_bytes(fd, node, INODE_SIZE,
+				(off_t)((1 + bitmap_blocks) * BSIZE + INODE_SIZE)))
 			die("cannot write root inode");
 	}
 
-	close(fd);
+	if (fsync(fd))
+		die("cannot sync image");
+	if (close(fd))
+		die("cannot close image");
 	printf("lifoxfs: %s: %llu blocks, %llu free, %llu inodes%s\n", image,
 	       (unsigned long long)total, (unsigned long long)free_blocks,
 	       (unsigned long long)inodes, pass ? ", sealed" : "");

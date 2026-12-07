@@ -1,2 +1,2 @@
-config LIFOXFS	ndef_bool y
-
+config LIFOXFS
+	def_bool y

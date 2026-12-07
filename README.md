@@ -1,170 +1,200 @@
-# Lifox Kernel — TEMP 提交（2026-12-06）
+# Lifox Kernel Overlay v2 — 实验性运行时验证版
 
-> **这是临时提交（temp commit），不是可发布版本。**
-> 它只保证"能在 Linux 7.4-rc4 上编译并链接出 `vmlinux`/`bzImage`"，
-> 不保证任何运行时行为正确。合入主线前必须完成第 5 节的全部验证项。
+> 基线：Linux 7.4-rc4。此版本已经超过旧的“仅编译 TEMP”状态：最终候选内核完成了 9 次独立 QEMU 引导和文件系统正负向测试。
+> 但它仍是实验实现，不是生产就绪的加密文件系统，也不保证磁盘格式长期兼容。
 
----
-
-## 1. 为什么标记为 TEMP
-
-| # | 原因 | 影响 |
-|---|---|---|
-| 1 | **只有编译期证据，没有运行期证据** | 未在 QEMU/裸机引导过该 `bzImage`；启动自检、参数解析、debugfs 接口全部未实测 |
-| 2 | **lifoxfs 磁盘布局未冻结** | `mkfs.lifoxfs` 未编译、未格式化过任何镜像；超级块/inode/extent 字段仍可能调整，**此版本写出的盘不保证被后续版本读取** |
-| 3 | **加密未接入块层** | `lifox_core` 提供 SHA-256/HMAC/KDF/ChaCha20+Poly1305 AEAD 原语，但卷加密、卷隐藏、原地加密目前只有参数与闸门，**没有真正加密任何数据** |
-| 4 | **128 位寻址只是内核内原语** | `lifox_waddr` 实现了算术/比较/适配判定，但**未接入页表、未接入块层**，不存在"远地址直接执行"通路 |
-| 5 | **用户态两件工具未验证** | `tools/lifox/lifox-init.c`、`tools/lifox/mkfs.lifoxfs.c` 只写了源码，未编译、未运行 |
-| 6 | **桌面整合未完成** | lightdm + xfce + x11 + D-Bus 的统一构建停在 level 5（exo/xfwm4），与"dbus 起 → lightdm 活动 → xfce 亮灯"的目标尚有距离，详见第 7 节 |
-| 7 | **基线树被裁剪** | 移除 `net/ipv6` 后仍需 `net/core/in6addr.c` 兜底链接，说明裁剪边界尚未收敛，后续可能回补或继续裁剪 |
-
-结论：**代码结构成立、编译通过、符号齐全；功能真实性未经证明。** 任何"已支持卷加密 / 已支持 128 位寻址 / 已有第四种文件系统"的表述，在本提交上都应读作"接口与骨架已就位"。
-
----
-
-## 2. 基线
+## 1. 基线与交付范围
 
 | 项 | 值 |
 |---|---|
-| 上游内核 | Linux **7.4-rc4**（`VERSION=7 PATCHLEVEL=4 SUBLEVEL=0`） |
-| 基线仓库 | `https://github.com/LoveFoxxo/lifox` |
-| 基线提交 | `e08fdcdd17107d9cb8068fa8db6d3dbd1d183ee8`（2026-11-29，`chore: update security reference submodule`） |
+| 上游 | `https://github.com/LoveFoxxo/lifox` |
+| 上游基线 | `e08fdcdd17107d9cb8068fa8db6d3dbd1d183ee8` |
+| 下游 overlay 基线 | `2975674731279a323dfab68f278a74cfa4da1aa4` |
+| 原分支 | `temp/kernel-7.4-rc4-lifox-20261206` |
 | 架构 | x86_64 |
-| 配置 | `make olddefconfig`；`CONFIG_LIFOX_MATH=y`、`CONFIG_LIFOXFS=y`、`CONFIG_SECURITY_LIFOX=y` |
-| 必选性 | 三项均为 `def_bool y`，**不可裁剪为可选**（符合"必须编入"的要求） |
+| 必选配置 | `CONFIG_LIFOX_MATH=y`、`CONFIG_LIFOXFS=y`、`CONFIG_SECURITY_LIFOX=y` |
 
-### 构建产物（实测）
+本提交只处理数学/安全原语、Lifox LSM 既有代码的构建修复、lifoxfs、mkfs 和可复现测试。桌面一体化属于后续独立工程；`lifox-init` 在本工程中只有严格编译证据，没有替换系统 init/D-Bus 的运行证据。
 
-```
-vmlinux              53,722,152 B
-arch/x86/boot/bzImage 14,743,040 B
-lifox 相关符号       330 个（其中函数/文本符号 93 个）
-```
+## 2. 最终实测结论
 
----
+### 2.1 构建与链接
 
-## 3. 目录与职责
+- 完整基线构建和最终增量构建均成功；原始日志分别为 `tests/verification/kernel-build-full.log` 与 `kernel-build-final.log`。
+- 最终 `vmlinux`、`arch/x86/boot/bzImage` 均真实生成。
+- `nm` 可见 495 个 Lifox/lfx/lfs 相关符号；12 个必需符号全部存在，见 `tests/verification/symbols.log`。
+- 最终产物 SHA-256：
 
-```
-math/                        内核数学与密码（唯一目录，无 lib_math 并存）
-  lifox_core.c               SHA-256 / HMAC / 4096 轮 KDF / ChaCha20 / AEAD（encrypt-then-MAC）+ 启动自检
-  lifox_wide.c               128 位宽地址运算 lifox_waddr + 自检
-  Kconfig Makefile
-include/linux/lifox_math.h   对上接口
-include/linux/lifox_param.h  启动参数结构
-
-security/lifox/              完整性与卷参数（唯一目录，无 lib_security 并存）
-  lifox_integrity.c/.h       内核私有 rbtree：按 inode 记录 4 KiB 分块哈希与根哈希
-  lifox_lsm.c                参数解析、fork 事件账本、exec/file_open 闸门、debugfs
-  Kconfig Makefile
-
-fs/lifoxfs/                  第四种文件系统（NTFS 的 extent + exFAT 的大簇/位图）
-  lifoxfs.h super.c inode.c file.c dir.c
-
-tools/lifox/
-  mkfs.lifoxfs.c             用户态格式化（支持 -p 密封口令）—— 未编译验证
-  lifox-init.c               systemd + D-BUS 合一的监督/总线 —— 未编译验证
-
-net/core/in6addr.c           裁剪 net/ipv6 后为 netfilter/9p/sctp 提供 in6addr_any 的兜底符号
-```
-
-### 接线（已合入基线的 7 个文件）
-
-`Kbuild`、`Kconfig`、`fs/Kconfig`、`fs/Makefile`、`net/core/Makefile`、`security/Kconfig`、`security/Makefile`
-——每处仅增 1~2 行（`obj-y += math/`、`source "fs/lifoxfs/Kconfig"` 之类）。
-本提交同时提供 `patches/0001-lifox-integration.patch`，可直接打到干净的 7.4-rc4 上。
-
----
-
-## 4. lifoxfs 磁盘布局（**未冻结**）
-
-面向"极大文件 + 大量稀疏/密集混合文件"：取 NTFS 的 extent 思路，取 exFAT 的大簇与简单位图。
-
-| 项 | 值 |
+| 产物 | SHA-256 |
 |---|---|
-| 块大小 | 4096 B = 4080 B 载荷 + 16 B 认证标签 |
-| 超级块 | 0 号块，魔数/几何/cipher/flags/root，尾部 `pad[4096-120]` |
-| 分配器 | 位图，O(1) 分配，无树平衡开销 |
-| inode | 定长 256 B 表，8 个内联 extent |
-| extent 溢出 | 链式块，170 项/块，逻辑连续自动合并 |
-| 目录项 | 定长 408 B，10 项/块 |
+| `bzImage` | `8b5c498c05362ad9b336329eaf3737722a6f21bcdaf0bfb0a9966bc7d90c4148` |
+| `vmlinux` | `88dfbbd25dae3b3c36a80f68b94f2702f9604df13557cc0d6f368f8d9cb1ffac` |
 
-写入路径不走页缓存（`read_iter`/`write_iter` 直通），避免大文件场景的 page cache 抖动；`fsync`/`flush` 显式落盘。
-**注意**：以上为设计意图，尚无一次成功的 mkfs+mount 记录。
+这里的“完整构建 + 最终增量构建”如实反映构建过程，不声称最终源码另做过一次独立的 clean rebuild。最终 QEMU 使用的正是上表哈希对应的镜像。
 
----
+### 2.2 用户态与独立格式检查
 
-## 5. 启动参数与调试接口（代码存在，未实测）
+`mkfs.lifoxfs`、`lifox-init` 用以下严格选项编译通过：
 
-```
-lifox.volume=/dev/sda2      要校验/密封的卷
-lifox.password=...          口令（KDF 4096 轮）
-lifox.cipher=chacha20       当前为 ChaCha20+Poly1305 风格 AEAD
-lifox.enforce=1             1=强制拒绝，0=仅记录
+```sh
+-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror
 ```
 
-debugfs：`/sys/kernel/debug/lifox/{params,proctree,forks,control}`
+`lifox-fs-test` 还以相同选项静态编译通过。重新编译结果与执行测试的二进制逐字节一致，见 `tests/verification/userspace-build.log`。
 
----
+`tools/lifox/host-test.py` 独立通过 6 组检查：
 
-## 6. 复现方式
+1. 无 `-f` 时拒绝覆盖已有文件，原内容不变。
+2. 非数字尺寸拒绝。
+3. 小于 8 MiB 的尺寸拒绝。
+4. 空口令拒绝。
+5. mkfs 派生结果与 Python `hashlib.pbkdf2_hmac("sha256", ..., 4096, 32)` 完全一致。
+6. root inode 的字节级字段为 mode=`040755`、size=0、nlink=2。
+
+原始结果：`tests/verification/host-test.log`。
+
+### 2.3 最终 QEMU 九轮矩阵
+
+最终驱动汇总：`tests/verification/qemu-driver.log`；机器可读结果及哈希：`qemu-summary.json`；每次启动的完整串口日志：`qemu/*.log`。
+
+| # | 镜像/模式 | 实测内容 | 结果 |
+|---|---|---|---|
+| 1 | 普通 v2 / basic | 约 1 MiB 连续文件、180 次分离稀疏写、extent 溢出链、30 项目录扇出、truncate 后扩尾清零、同/跨目录 rename、跨父目录移动目录、非空 rmdir 拒绝、umount/remount、inode 回收 | PASS |
+| 2 | 普通 v1 / basic | 将合法普通镜像版本字段改为 v1，执行同一完整矩阵 | PASS |
+| 3 | 密封 v2 / basic | 使用正确口令执行同一完整矩阵 | PASS |
+| 4 | 密封 v2 / rewrite | 同 inode、同物理块重写 anchor | PASS |
+| 5 | 宿主机密封检查 | 全镜像无明文 marker；同块重写前后 nonce、ciphertext、tag 都改变 | PASS |
+| 6 | 密封 v2 / tamper | 翻转 anchor 密文一位，读取以 `EBADMSG`/`EIO` 拒绝 | PASS |
+| 7 | 密封 v2 / wrong | 错误口令以 `EACCES` 拒绝挂载 | PASS |
+| 8 | v1 sealed / oldv1 | 旧密封格式以 `EOPNOTSUPP` 拒绝，不用新算法误解旧数据 | PASS |
+| 9a | 截断设备 / truncated | 设备几何不一致以 `EINVAL` 拒绝 | PASS |
+| 9b | 损坏超级块 / corrupt | 非法设备长度字段以 `EINVAL` 拒绝 | PASS |
+
+脚本总共执行 9 次 QEMU；表中第 5 项是额外的宿主机检查，9a/9b 分别对应最后两次启动。
+
+每次 QEMU 启动还必须同时出现：
+
+- `lifox-math: standard primitive and legacy API selftest passed`
+- `lifox-math: wide address selftest passed`
+- `lifox-security: standard AEAD selftest passed`
+- `lifox: security module ready`
+
+最终九份串口日志均未出现 `WARNING:`、`BUG:`、`Oops:`、kernel panic、general protection fault 或 KASAN 报告，见 `tests/verification/kernel-log-scan.log`。
+
+这些结果不等于 Bare metal、其他内核配置、所有块设备或长期压力测试已经覆盖。
+
+## 3. 本轮修复的真实缺陷
+
+旧 overlay 并非只是“缺少测试”，源码中已确认并修复：
+
+- Kconfig 使用无效的 `ndef_bool`。
+- mkfs 把 root 的 nlink 写进 size 字段；正确偏移由真实磁盘结构重新核算并做字节级测试。
+- 旧 ChaCha/HMAC 与标准实现不一致，自检只是自洽 roundtrip。
+- 旧 PBKDF2 首轮缺少块索引 `00000001`，不是标准 PBKDF2。
+- 旧密封 nonce 由 owner/block 确定性派生，同块重写必然复用。
+- truncate 持锁重入、extent 链修改不写回、部分错误仍返回成功。
+- inode 分配没有持久占位，删除不回收，空闲计数可能失真。
+- 块分配器可能触及元数据区，且隐藏部分 I/O 错误。
+- 目录读取跳过错误；mkdir nlink、跨父目录 rename 的一致性处理不完整。
+- extent 遍历缺少循环/范围检查，可能接受损坏链。
+
+首次真正挂载后，QEMU 又暴露并修复了两个编译无法发现的问题：
+
+1. `new_inode()` 不设置 `I_NEW`，旧创建路径却调用 `unlock_new_inode()`，每次 create/mkdir 都触发内核 WARN。现改为“先持久预留磁盘 inode，再 `iget_locked()`”，使 inode 正确进入哈希并保持 `I_NEW` 生命周期；失败路径释放预留。
+2. extent 链块读取成功但未命中时错误返回 0，导致未初始化 extent 被当成命中。现未命中恒返 `-ENOENT`，并为链块读写及 truncate 链遍历增加数据区范围校验。
+
+测试设施本身也被审计和修正：`pipefail + grep -q` 的符号误判、basic 模式漏掉首次 mount、非空目录测试夹具为空、宿主机把 anchor inode 4 错读成 2、Python `Path.truncate()` 误用。早期这些失败结果没有被当作 lifoxfs 功能证据；本目录只把最终独立运行作为验收记录。
+
+## 4. v2 磁盘布局与密封范围
+
+| 项 | 普通盘 | 密封盘 |
+|---|---|---|
+| 块大小 | 4096 B | 4096 B |
+| 数据/链块载荷 | 4080 B，尾部 16 B 保留 | 4040 B 密文 + 24 B nonce + 16 B tag |
+| root inode | 1 | 1 |
+| inode | 256 B，8 个内联 extent | 同左 |
+| 目录项 | 408 B，10 槽/块 | 408 B，9 槽/块 |
+| extent 链项 | 169 项/块 | 168 项/块 |
+
+- 数据块和 extent 链块使用 XChaCha20-Poly1305；AAD 包含 owner inode 与物理块号。
+- 每次写入使用新的 24 字节内核随机 nonce；同块重写不依赖旧 nonce。
+- v2 KDF 为标准 PBKDF2-HMAC-SHA256、4096 轮、16 B salt；verifier 为 `SHA-256(key)[:16]`。
+- 口令错误、认证失败和旧密封格式不会被静默降级成普通挂载。
+- 普通 v1/v2 只承诺当前布局下的兼容；v1 sealed 明确拒绝。
+
+**密封不是整块设备加密。** 超级块、位图和 inode 表仍是未加密、未做 AEAD 认证的元数据；文件名、目录元数据、容量、inode 编号等不应被视为隐藏。元数据损坏只有结构性检查，不能等同于密码学完整性保护。
+
+当前口令来自全局 `lifox.password=` 启动参数/debugfs 设置，不是每个挂载点独立口令。`lifox.volume=` 不是 lifoxfs 的挂载选择器。不要把这个接口描述成成熟的多卷密钥管理。
+
+## 5. 启动参数
+
+```text
+lifox.cipher=none|lifox
+lifox.password=<最多 127 字节>
+lifox.volume=<LSM 参数记录>
+lifox.enforce=0|1
+```
+
+密封 lifoxfs 挂载要求 `lifox.cipher=lifox` 和正确口令；普通盘要求 `cipher=none`。未知 cipher 和超长启动口令会被拒绝或标记无效。
+
+`lifox.enforce` 控制既有 LSM 完整性闸门，不会把错误口令变成可接受的密封挂载。
+
+## 6. 复现
 
 ```bash
-# 1) 取干净基线
-git clone https://github.com/LoveFoxxo/lifox.git
-cd lifox && git checkout e08fdcdd17107d9cb8068fa8db6d3dbd1d183ee8
-
-# 2) 打上本提交的接线补丁 + 覆盖自研目录
-git apply /path/to/0001-lifox-integration.patch
-cp -a /path/to/{math,security/lifox,fs/lifoxfs,tools/lifox,include/linux/lifox_*.h,net/core/in6addr.c} .
-
-# 3) 配置与编译
+# 应用 overlay 到已检出的上游基线树
+scripts/apply-lifox.sh /path/to/lifox-linux
+cd /path/to/lifox-linux
 make olddefconfig
-make -j8            # vmlinux
-make -j8 bzImage
+
+# QEMU 测试需要内建 virtio-block、串口和 initramfs 支持
+/path/to/overlay/scripts/enable-qemu-test.sh "$PWD"
+make -j"$(nproc)" bzImage
+/path/to/overlay/scripts/verify-symbols.sh "$PWD"
+
+# 严格编译测试工具
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+  tools/lifox/mkfs.lifoxfs.c -o /tmp/mkfs.lifoxfs
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -static \
+  tools/lifox/lifox-fs-test.c -o /tmp/lifox-fs-test
+
+python3 tools/lifox/host-test.py --mkfs /tmp/mkfs.lifoxfs
+python3 -u tools/lifox/qemu-test.py \
+  --kernel arch/x86/boot/bzImage \
+  --init /tmp/lifox-fs-test \
+  --mkfs /tmp/mkfs.lifoxfs \
+  --work /tmp/lifox-qemu-results \
+  --timeout 300
 ```
 
-或直接使用 `scripts/apply-lifox.sh`（一键完成 2~3 步）与 `scripts/verify-symbols.sh`（校验 330 个符号是否齐备）。
+QEMU 驱动每次创建独立工作目录，保留镜像、串口日志和 `summary.json`，避免并发覆盖。测试只操作自己创建的稀疏镜像，不格式化宿主机设备。
 
----
+## 7. 仍未完成或不在本次验收范围
 
-## 7. 关联工作：统一桌面（未完成，另分支）
+- 没有日志/Journal 原子事务和 fsck；崩溃或掉电下可能泄漏块，部分 I/O 错误会留下需要脱机修复的状态。
+- 没有硬链接、symlink、xattr、ACL、mmap、目录项 B 树或完整 POSIX rename 替换语义；已有目标一律拒绝。
+- 4096 轮 PBKDF2 不是现代口令存储强度，没有抗离线暴力破解的承诺。
+- 没有密钥撤销、多用户密钥槽、可信启动、TPM 集成或整块设备认证。
+- `lifox_waddr` 的 128 位算术自检通过，但未接页表、块层或“远地址直接执行”。
+- LSM fork/integrity/debugfs 本轮只验证构建、初始化和启动自检，未做完整安全策略对抗测试。
+- AppArmor 保持上游；GRUB、glibc 多版本沙箱、gVisor 未重写。
+- `lifox-init` 仅严格编译，未替换 systemd/D-Bus；桌面的统一进程、崩溃自愈与 lightdm/XFCE 端到端验证属于后续工程。
+- 没有宣称生产稳定性、性能优势、长期格式兼容或上游可合入性。
 
-目标：`D-Bus 起 → lightdm 活动 → xfce 亮灯` 的单一整体用户态。
-当前进度：分层构建器已按"依赖最少的顶点先建"跑通 level 0–4
-（glib 2.80、gobject-introspection 1.80、gtk+ 3.24.43、libxfce4util、xfconf、libxfce4windowing、tumbler、lightdm、libxfce4ui），
-**level 5 仍未通过**：`xfwm4` 已过（`-D_GNU_SOURCE` 修复 `strcasestr` 隐式声明），`exo` 因发行包无 `meson.build` 需改走 autotools 构建；level 6/7 未开始。
-`lifox-dbus`（固定 socket `/run/lifox/bus` + 崩溃重生 + 指数退避）与 `lifox-desktop` 入口脚本已写出，**未实机联调**。
+## 8. 目录
 
----
+```text
+math/                         标准数学/密码便携实现、旧 API 适配、wide 地址原语
+security/lifox/              XChaCha20-Poly1305、LSM、完整性树
+fs/lifoxfs/                  v1/v2 普通与 v2 密封文件系统
+tools/lifox/mkfs.lifoxfs.c   安全默认不覆盖的格式化工具
+tools/lifox/host-test.py     独立 KDF/格式/参数/防覆盖检查
+tools/lifox/lifox-fs-test.c  initramfs 内的静态功能测试
+tools/lifox/qemu-test.py     九轮 QEMU 与宿主机密封检查
+scripts/                     overlay、配置、符号验证脚本
+tests/verification/          最终构建、串口、汇总和哈希证据
+```
 
-## 8. 与原设想的对齐
+## 9. 许可证
 
-| 设想 | 状态 |
-|---|---|
-| math / security 各只留一个目录，且真正编入内核 | 已完成（编译验证） |
-| 第四种文件系统，必须编入 | 已完成（编译验证，运行未验证） |
-| 128 位寻址机制 | 原语已落地，未接页表/块层 |
-| AppArmor 复现并补强 | 未动，保持上游实现，避免与 lifox LSM 钩子冲突 |
-| 树形分叉内核内"类数据库" | 以 rbtree 账本实现（fork 账本 + inode 完整性树），接口在 debugfs |
-| 卷加密/隐藏/原地加密由内核参数控制 | 参数与闸门就绪，加密未接块层 |
-| 重写 systemd / D-BUS | 未重写上游；改为合一的 `lifox-init`（监督 + unix socket 总线 + 崩溃重启） |
-| 重写 GRUB / glibc / gVisor | 未做，属独立大工程 |
-
----
-
-## 9. 转正前必须完成的验证
-
-1. QEMU 引导 `bzImage`，抓启动日志，确认三项自检通过、无 panic。
-2. `mkfs.lifoxfs` 编译并格式化 1 GiB 镜像，挂载、读写、稀疏文件、`fsync`、umount 全矩阵。
-3. 错误口令 / 篡改块 / 截断文件三种异常路径的拒绝行为（`enforce=0/1` 各一遍）。
-4. 把 AEAD 接入块层，做一次真实的卷加密与解密。
-5. `lifox_waddr` 接入页表或块层，给出可测的远地址访问用例。
-6. `lifox-init` 替换测试机 systemd+dbus，连续重启 20 次验证一致性。
-7. 桌面：exo 走 autotools 构建 → level 6/7 → 端到端"dbus 起、lightdm 活动、xfce 亮灯"。
-
----
-
-## 10. 许可证
-
-内核部分随上游 GPLv2；`math/`、`security/lifox/`、`fs/lifoxfs/`、`tools/lifox/` 同为 GPLv2。
+内核部分随上游 GPLv2；本 overlay 的 `math/`、`security/lifox/`、`fs/lifoxfs/`、`tools/lifox/` 与测试脚本同为 GPLv2。

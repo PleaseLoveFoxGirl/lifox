@@ -48,6 +48,11 @@ __setup("lifox.volume=", lifox_volume_setup);
 
 static int __init lifox_password_setup(char *s)
 {
+	if (strlen(s) >= sizeof(lifox_password)) {
+		pr_err("lifox: password boot parameter is too long\n");
+		lifox_password[0] = 0;
+		return 1;
+	}
 	strscpy(lifox_password, s, sizeof(lifox_password));
 	return 1;
 }
@@ -55,6 +60,11 @@ __setup("lifox.password=", lifox_password_setup);
 
 static int __init lifox_cipher_setup(char *s)
 {
+	if (strcmp(s, "none") && strcmp(s, "lifox")) {
+		pr_err("lifox: unsupported cipher '%s'\n", s);
+		strscpy(lifox_cipher, "invalid", sizeof(lifox_cipher));
+		return 1;
+	}
 	strscpy(lifox_cipher, s, sizeof(lifox_cipher));
 	return 1;
 }

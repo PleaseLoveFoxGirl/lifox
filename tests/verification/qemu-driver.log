@@ -1,0 +1,14 @@
+lifoxfs: /root/lifox-qemu-results/run-8jzul83e/plain.img: 16384 blocks, 16318 free, 1024 inodes
+lifoxfs: /root/lifox-qemu-results/run-8jzul83e/plain-v1.img: 16384 blocks, 16318 free, 1024 inodes
+lifoxfs: /root/lifox-qemu-results/run-8jzul83e/sealed.img: 16384 blocks, 16318 free, 1024 inodes, sealed
+PASS basic: /root/lifox-qemu-results/run-8jzul83e/plain-basic.log
+PASS basic: /root/lifox-qemu-results/run-8jzul83e/plain-v1-basic.log
+PASS basic: /root/lifox-qemu-results/run-8jzul83e/sealed-basic.log
+PASS rewrite: /root/lifox-qemu-results/run-8jzul83e/sealed-rewrite.log
+PASS sealed nonce/ciphertext/tag change and plaintext absence
+PASS tamper: /root/lifox-qemu-results/run-8jzul83e/sealed-tamper.log
+PASS wrong: /root/lifox-qemu-results/run-8jzul83e/sealed-wrong-password.log
+PASS oldv1: /root/lifox-qemu-results/run-8jzul83e/sealed-old-v1.log
+PASS truncated: /root/lifox-qemu-results/run-8jzul83e/sealed-truncated.log
+PASS corrupt: /root/lifox-qemu-results/run-8jzul83e/sealed-corrupt-super.log
+ALL 9 QEMU RUNS PASSED; evidence: /root/lifox-qemu-results/run-8jzul83e
