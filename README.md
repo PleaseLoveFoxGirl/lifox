@@ -1,7 +1,8 @@
-# Lifox Kernel Overlay v2 — 实验性运行时验证版
+# Lifox Kernel Overlay v2 + Desktop Prototype
 
-> 基线：Linux 7.4-rc4。此版本已经超过旧的“仅编译 TEMP”状态：最终候选内核完成了 9 次独立 QEMU 引导和文件系统正负向测试。
-> 但它仍是实验实现，不是生产就绪的加密文件系统，也不保证磁盘格式长期兼容。
+> 内核基线：Linux 7.4-rc4。最终候选内核完成了 9 次独立 QEMU 引导和文件系统正负向测试。
+> 桌面原型已由同一原生监督器完成真实 XFCE 与 LightDM greeter 的崩溃恢复验证，详见 [`desktop/README.md`](desktop/README.md)。
+> 两者仍是实验实现，不是生产就绪系统，也不保证磁盘格式长期兼容。
 
 ## 1. 基线与交付范围
 
@@ -14,7 +15,7 @@
 | 架构 | x86_64 |
 | 必选配置 | `CONFIG_LIFOX_MATH=y`、`CONFIG_LIFOXFS=y`、`CONFIG_SECURITY_LIFOX=y` |
 
-本提交只处理数学/安全原语、Lifox LSM 既有代码的构建修复、lifoxfs、mkfs 和可复现测试。桌面一体化属于后续独立工程；`lifox-init` 在本工程中只有严格编译证据，没有替换系统 init/D-Bus 的运行证据。
+本部分处理数学/安全原语、Lifox LSM 既有代码的构建修复、lifoxfs、mkfs 和可复现测试。`lifox-init` 只有严格编译证据，没有替换系统 init 的运行证据；桌面部分不再使用它或旧 shell 循环冒充一体化，实际实现与验收边界见 [`desktop/README.md`](desktop/README.md)。
 
 ## 2. 最终实测结论
 

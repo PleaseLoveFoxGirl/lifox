@@ -1,0 +1,83 @@
+SUPERVISOR pid=122044 socket=/root/lifox-desktop/final-results/desktop/run-taobax2f/session/bus respawn_ms=50
+START bus pid=122045 generation=1
+unix:path=/root/lifox-desktop/final-results/desktop/run-taobax2f/session/bus,guid=f9d8030e58c37ab245254ff56b15af95
+START xfsettingsd pid=122048 generation=1
+START xfwm4 pid=122049 generation=1
+START xfce4-panel pid=122050 generation=1
+START xfdesktop pid=122051 generation=1
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.1' (uid=0 pid=122053 comm="xfconf-query -c lifox-desktop-test -p /state")
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+EXIT xfsettingsd pid=122048 signal=9
+START xfsettingsd pid=122076 generation=2
+** Message: 18:55:18.041: Failed to fetch _NET_NUMBER_OF_DESKTOPS; assuming 1
+** Message: 18:55:18.041: Failed to get _NET_WORKAREA; using full screen dimensions
+** Message: 18:55:18.041: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+** Message: 18:55:18.041: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+EXIT xfwm4 pid=122049 signal=9
+START xfwm4 pid=122089 generation=2
+
+(xfsettingsd:122076): xfsettingsd-WARNING **: 18:55:18.128: Failed to get the _NET_NUMBER_OF_DESKTOPS property.
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Activating service name='org.xfce.FileManager' requested by ':1.4' (uid=0 pid=122051 comm="xfdesktop --disable-wm-check --sm-client-disable")
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Activating service name='org.freedesktop.FileManager1' requested by ':1.4' (uid=0 pid=122051 comm="xfdesktop --disable-wm-check --sm-client-disable")
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Activating service name='org.freedesktop.thumbnails.Thumbnailer1' requested by ':1.4' (uid=0 pid=122051 comm="xfdesktop --disable-wm-check --sm-client-disable")
+Failed to register: Unable to acquire bus name 'org.xfce.Thunar'
+EXIT xfce4-panel pid=122050 signal=9
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Successfully activated service 'org.xfce.FileManager'
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Successfully activated service 'org.freedesktop.FileManager1'
+dbus-daemon[122045]: [session uid=0 pid=122045 pidfd=5] Successfully activated service 'org.freedesktop.thumbnails.Thumbnailer1'
+START xfce4-panel pid=122124 generation=2
+EXIT xfdesktop pid=122051 signal=9
+** Message: 18:55:18.306: Failed to fetch _NET_NUMBER_OF_DESKTOPS; assuming 1
+** Message: 18:55:18.306: Failed to get _NET_WORKAREA; using full screen dimensions
+** Message: 18:55:18.306: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+** Message: 18:55:18.306: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+START xfdesktop pid=122135 generation=2
+
+(tumblerd:122099): tumblerd-CRITICAL **: 18:55:18.360: Name org.freedesktop.thumbnails.Cache1 lost on the message dbus, exiting.
+
+(tumblerd:122099): tumblerd-CRITICAL **: 18:55:18.360: Name org.freedesktop.thumbnails.Manager1 lost on the message dbus, exiting.
+
+(tumblerd:122099): tumblerd-CRITICAL **: 18:55:18.360: Name org.freedesktop.thumbnails.Thumbnailer1 lost on the message dbus, exiting.
+
+(Thunar:122094): thunar-WARNING **: 18:55:18.362: Name 'org.xfce.FileManager' lost on the message dbus.
+
+(Thunar:122094): thunar-WARNING **: 18:55:18.362: Name 'org.freedesktop.FileManager1' lost on the message dbus.
+xfsettingsd: Another instance took over. Leaving...
+
+(xfconfd:122058): xfconfd-WARNING **: 18:55:18.370: Name org.xfce.Xfconf lost on the message dbus, exiting.
+
+(xfsettingsd:122076): xfconf-WARNING **: 18:55:18.372: Failed to set property "keyboards::/Default/Numlock": The connection is closed
+EXIT bus pid=122045 signal=9
+EXIT xfsettingsd pid=122076 status=0
+BUS_RESTART: coordinated session rebuild
+BUS_DEPENDENT_KILL xfwm4 pid=122089
+BUS_DEPENDENT_KILL xfce4-panel pid=122124
+BUS_DEPENDENT_KILL xfdesktop pid=122135
+EXIT xfwm4 pid=122089 signal=9
+EXIT xfdesktop pid=122135 signal=9
+EXIT xfce4-panel pid=122124 signal=9
+START bus pid=122145 generation=2
+unix:path=/root/lifox-desktop/final-results/desktop/run-taobax2f/session/bus,guid=676f70a0dddbc5f3facc8b7b6b15af96
+START xfsettingsd pid=122146 generation=3
+START xfwm4 pid=122147 generation=3
+START xfce4-panel pid=122148 generation=3
+START xfdesktop pid=122149 generation=3
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.2' (uid=0 pid=122146 comm="xfsettingsd --disable-wm-check --sm-client-disable")
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+
+(xfsettingsd:122146): xfsettingsd-WARNING **: 18:55:18.647: Failed to get the _NET_NUMBER_OF_DESKTOPS property.
+** Message: 18:55:18.654: Failed to fetch _NET_NUMBER_OF_DESKTOPS; assuming 1
+** Message: 18:55:18.655: Failed to fetch _NET_NUMBER_OF_DESKTOPS; assuming 1
+** Message: 18:55:18.655: Failed to get _NET_WORKAREA; using full screen dimensions
+** Message: 18:55:18.655: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+** Message: 18:55:18.655: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+** Message: 18:55:18.655: Failed to get _NET_WORKAREA; using full screen dimensions
+** Message: 18:55:18.655: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+** Message: 18:55:18.655: Failed to fetch _NET_CURRENT_DESKTOP; assuming 0
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Activating service name='org.xfce.FileManager' requested by ':1.3' (uid=0 pid=122149 comm="xfdesktop --disable-wm-check --sm-client-disable")
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Activating service name='org.freedesktop.FileManager1' requested by ':1.3' (uid=0 pid=122149 comm="xfdesktop --disable-wm-check --sm-client-disable")
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Activating service name='org.freedesktop.thumbnails.Thumbnailer1' requested by ':1.3' (uid=0 pid=122149 comm="xfdesktop --disable-wm-check --sm-client-disable")
+Failed to register: Unable to acquire bus name 'org.xfce.Thunar'
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Successfully activated service 'org.freedesktop.thumbnails.Thumbnailer1'
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Successfully activated service 'org.xfce.FileManager'
+dbus-daemon[122145]: [session uid=0 pid=122145 pidfd=5] Successfully activated service 'org.freedesktop.FileManager1'

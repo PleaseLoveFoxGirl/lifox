@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "invalid respawn -1",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "invalid respawn 1001",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "invalid respawn junk",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "invalid respawn 1x",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "socket outside run directory",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "overlong run path",
+      "returncode": 2,
+      "stderr": "invalid Lifox runtime paths or respawn setting"
+    },
+    {
+      "name": "missing bus executable",
+      "returncode": 1,
+      "stderr": "missing executable: bus (/no/such/dbus-daemon)"
+    },
+    {
+      "name": "missing DISPLAY",
+      "returncode": 2
+    },
+    {
+      "name": "bounded exponential backoff",
+      "starts_in_360ms": 4
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+f574c75190e96d10942d69b3d01529e9066c4f91fb43a044992e20328db8f554  /opt/lifox-desktop/bin/lifox-desktopd
+fa731bfaf7d26249854da1e4b31f38240e3e51251fc9f760ef88354c3dfc1e37  /root/lifox-desktop/source/lifox-desktopd.c
+3fe5fdabc622f06ee1c64df575a0ec394c7b8892a156cc8330933d933bafa056  /opt/lifox-desktop/libexec/lifox-xvfb.sh

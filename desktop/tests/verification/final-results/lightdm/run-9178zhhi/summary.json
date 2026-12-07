@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "checks": [
+    "LightDM starts Xvfb and authenticated GTK greeter on fixed session bus",
+    "kill -9 LightDM removes old descendants and recreates Xvfb plus greeter",
+    "bus death rebuilds LightDM and greeter on the unchanged socket",
+    "normal supervisor stop leaves no managed display processes"
+  ],
+  "display": ":115",
+  "run_dir": "/root/lifox-desktop/final-results/lightdm/run-9178zhhi/session",
+  "initial_state": {
+    "bus": {
+      "pid": 122211,
+      "generation": 1,
+      "state": "running"
+    },
+    "lightdm": {
+      "pid": 122212,
+      "generation": 1,
+      "state": "running"
+    }
+  },
+  "lightdm_recovery": {
+    "seconds": 0.241553699999713,
+    "old_descendants": [
+      122212,
+      122219,
+      122226,
+      122230
+    ],
+    "new_pid": 122249
+  },
+  "bus_recovery": {
+    "seconds": 0.44700921699950413,
+    "socket_inode_unchanged": true
+  },
+  "final_state": {
+    "bus": {
+      "pid": 122278,
+      "generation": 2,
+      "state": "running"
+    },
+    "lightdm": {
+      "pid": 122279,
+      "generation": 3,
+      "state": "running"
+    }
+  },
+  "daemon_sha256": "f574c75190e96d10942d69b3d01529e9066c4f91fb43a044992e20328db8f554",
+  "adapter_sha256": "3fe5fdabc622f06ee1c64df575a0ec394c7b8892a156cc8330933d933bafa056",
+  "versions": [
+    "lightdm=1.32.0-6+deb13u1",
+    "lightdm-gtk-greeter=2.0.9-1",
+    "xvfb=2:21.1.16-1.3+deb13u4"
+  ]
+}

@@ -1,0 +1,6 @@
+SUPERVISOR 122044
+COMPONENT bus 122145 2 running
+COMPONENT xfsettingsd 122146 3 running
+COMPONENT xfwm4 122147 3 running
+COMPONENT xfce4-panel 122148 3 running
+COMPONENT xfdesktop 122149 3 running

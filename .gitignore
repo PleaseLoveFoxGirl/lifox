@@ -3,3 +3,4 @@ __pycache__/
 *.img
 *.cpio
 *.cpio.gz
+desktop/lifox-desktopd

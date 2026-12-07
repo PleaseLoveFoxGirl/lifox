@@ -1,0 +1,41 @@
+[+0.00s] DEBUG: Logging to /root/lifox-desktop/final-results/lightdm/run-9178zhhi/session/lightdm-log/lightdm.log
+[+0.00s] DEBUG: Starting Light Display Manager 1.32.0, UID=0 PID=122249
+[+0.00s] DEBUG: Loading configuration dirs from /usr/share/lightdm/lightdm.conf.d
+[+0.00s] DEBUG: Loading configuration from /usr/share/lightdm/lightdm.conf.d/01_debian.conf
+[+0.00s] DEBUG: Loading configuration dirs from /usr/local/share/lightdm/lightdm.conf.d
+[+0.00s] DEBUG: Loading configuration dirs from /etc/xdg/lightdm/lightdm.conf.d
+[+0.00s] DEBUG: Loading configuration from /root/lifox-desktop/final-results/lightdm/run-9178zhhi/lightdm.conf
+[+0.00s] DEBUG: Registered seat module local
+[+0.00s] DEBUG: Registered seat module xremote
+[+0.00s] DEBUG: Using D-Bus name org.freedesktop.DisplayManager
+[+0.00s] DEBUG: _g_io_module_get_default: Found default implementation local (GLocalVfs) for ‘gio-vfs’
+[+0.00s] WARNING: Failed to get list of logind seats: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.login1 was not provided by any .service files
+[+0.00s] DEBUG: Adding default seat
+[+0.00s] DEBUG: Seat seat0: Loading properties from config section Seat:*
+[+0.00s] DEBUG: Seat seat0: Starting
+[+0.00s] DEBUG: Seat seat0: Creating greeter session
+[+0.00s] DEBUG: Seat seat0: Creating display server of type x
+[+0.00s] DEBUG: Could not run plymouth --ping: Failed to execute child process “plymouth” (No such file or directory)
+[+0.00s] DEBUG: Using VT 7
+[+0.00s] DEBUG: Seat seat0: Starting local X display on VT 7
+[+0.00s] DEBUG: XServer 115: Logging to /root/lifox-desktop/final-results/lightdm/run-9178zhhi/session/lightdm-log/x-115.log
+[+0.00s] DEBUG: XServer 115: Writing X server authority to /root/lifox-desktop/final-results/lightdm/run-9178zhhi/session/lightdm-run/root/:115
+[+0.01s] DEBUG: XServer 115: Launching X Server
+[+0.01s] DEBUG: Launching process 122256: /opt/lifox-desktop/libexec/lifox-xvfb.sh -screen 0 1280x720x24 -nolisten tcp :115 -seat seat0 -auth /root/lifox-desktop/final-results/lightdm/run-9178zhhi/session/lightdm-run/root/:115 -nolisten tcp vt7 -novtswitch
+[+0.01s] DEBUG: XServer 115: Waiting for ready signal from X server :115
+[+0.01s] DEBUG: Acquired bus name org.freedesktop.DisplayManager
+[+0.01s] DEBUG: Registering seat with bus path /org/freedesktop/DisplayManager/Seat0
+[+0.01s] WARNING: Error getting user list from org.freedesktop.Accounts: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.Accounts was not provided by any .service files
+[+0.01s] DEBUG: Loading user config from /etc/lightdm/users.conf
+[+0.01s] DEBUG: User linuxuser added
+[+0.07s] DEBUG: Got signal 10 from process 122256
+[+0.07s] DEBUG: XServer 115: Got signal from X server :115
+[+0.07s] DEBUG: XServer 115: Connecting to XServer :115
+[+0.08s] DEBUG: Seat seat0: Display server ready, starting session authentication
+[+0.08s] DEBUG: Session pid=122264: Started with service 'lightdm-greeter', username 'lightdm'
+[+0.09s] DEBUG: Session pid=122264: Authentication complete with return value 0: Success
+[+0.09s] DEBUG: Seat seat0: Session authenticated, running command
+[+0.09s] DEBUG: Session pid=122264: Running command /usr/sbin/lightdm-gtk-greeter
+[+0.09s] DEBUG: Creating shared data directory /var/lib/lightdm-data/lightdm
+[+0.09s] DEBUG: Session pid=122264: Logging to /root/lifox-desktop/final-results/lightdm/run-9178zhhi/session/lightdm-log/seat0-greeter.log
+[+0.09s] DEBUG: Activating VT 7

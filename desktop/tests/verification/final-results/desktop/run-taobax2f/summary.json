@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "display": ":114",
+  "run_dir": "/root/lifox-desktop/final-results/desktop/run-taobax2f/session",
+  "recoveries": {
+    "xfsettingsd": {
+      "old_pid": 122048,
+      "new_pid": 122076,
+      "generation": 2,
+      "seconds": 0.06147090900049079
+    },
+    "xfwm4": {
+      "old_pid": 122049,
+      "new_pid": 122089,
+      "generation": 2,
+      "seconds": 0.0644147469993186
+    },
+    "xfce4-panel": {
+      "old_pid": 122050,
+      "new_pid": 122124,
+      "generation": 2,
+      "seconds": 0.08647753600052965
+    },
+    "xfdesktop": {
+      "old_pid": 122051,
+      "new_pid": 122135,
+      "generation": 2,
+      "seconds": 0.08170116700057406
+    },
+    "bus": {
+      "seconds": 0.24586484400060726,
+      "socket_inode_unchanged": true
+    }
+  },
+  "checks": [
+    "Xvfb accepts X11 connections",
+    "one supervisor directly owns bus and four XFCE children",
+    "fixed socket handles D-Bus session registration and persistent xfconf reads",
+    "kill -9 recovery under one second for every XFCE component",
+    "coordinated restart starts bus before dependent components",
+    "bus death rebuilds all components on same socket; existing data reopens",
+    "second supervisor instance is rejected",
+    "real X11 window tree contains all four components",
+    "supervisor and all components remain stable after recovery"
+  ],
+  "initial_state": {
+    "supervisor": 122044,
+    "bus": {
+      "pid": 122045,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfsettingsd": {
+      "pid": 122048,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfwm4": {
+      "pid": 122049,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfce4-panel": {
+      "pid": 122050,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfdesktop": {
+      "pid": 122051,
+      "generation": 1,
+      "state": "running"
+    }
+  },
+  "single_instance": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "cannot prepare /root/lifox-desktop/final-results/desktop/run-taobax2f/session: Operation already in progress\n"
+  },
+  "x11_ready_after_bus_seconds": 0.007126253000024008,
+  "final_state": {
+    "supervisor": 122044,
+    "bus": {
+      "pid": 122145,
+      "generation": 2,
+      "state": "running"
+    },
+    "xfsettingsd": {
+      "pid": 122146,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfwm4": {
+      "pid": 122147,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfce4-panel": {
+      "pid": 122148,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfdesktop": {
+      "pid": 122149,
+      "generation": 3,
+      "state": "running"
+    }
+  },
+  "daemon_sha256": "f574c75190e96d10942d69b3d01529e9066c4f91fb43a044992e20328db8f554",
+  "versions": [
+    "dbus-daemon=1.16.2-2",
+    "xfce4-panel=4.20.4-1",
+    "xfce4-settings=4.20.1-1",
+    "xfdesktop4=4.20.1-1",
+    "xfwm4=4.20.0-1",
+    "xvfb=2:21.1.16-1.3+deb13u4"
+  ]
+}

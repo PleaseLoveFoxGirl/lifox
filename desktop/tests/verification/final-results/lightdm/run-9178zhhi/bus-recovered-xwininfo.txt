@@ -1,0 +1,9 @@
+
+xwininfo: Window id: 0x21f (the root window) (has no name)
+
+  Root window id: 0x21f (the root window) (has no name)
+  Parent window id: 0x0 (none)
+     2 children:
+     0x600001 (has no name): ()  10x10+-20+-20  +-20+-20
+     0x200001 "lightdm-gtk-greeter": ("lightdm-gtk-greeter" "Lightdm-gtk-greeter")  10x10+10+10  +10+10
+

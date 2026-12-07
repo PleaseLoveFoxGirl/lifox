@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "display": ":116",
+  "run_dir": "/root/lifox-desktop/sanitizer-results/run-9qddjdhp/session",
+  "recoveries": {
+    "xfsettingsd": {
+      "old_pid": 122333,
+      "new_pid": 122358,
+      "generation": 2,
+      "seconds": 0.06129800000053365
+    },
+    "xfwm4": {
+      "old_pid": 122334,
+      "new_pid": 122374,
+      "generation": 2,
+      "seconds": 0.061716756001260364
+    },
+    "xfce4-panel": {
+      "old_pid": 122335,
+      "new_pid": 122395,
+      "generation": 2,
+      "seconds": 0.06847106500026712
+    },
+    "xfdesktop": {
+      "old_pid": 122336,
+      "new_pid": 122420,
+      "generation": 2,
+      "seconds": 0.08196092500111263
+    },
+    "bus": {
+      "seconds": 0.24555324100037978,
+      "socket_inode_unchanged": true
+    }
+  },
+  "checks": [
+    "Xvfb accepts X11 connections",
+    "one supervisor directly owns bus and four XFCE children",
+    "fixed socket handles D-Bus session registration and persistent xfconf reads",
+    "kill -9 recovery under one second for every XFCE component",
+    "coordinated restart starts bus before dependent components",
+    "bus death rebuilds all components on same socket; existing data reopens",
+    "second supervisor instance is rejected",
+    "real X11 window tree contains all four components",
+    "supervisor and all components remain stable after recovery"
+  ],
+  "initial_state": {
+    "supervisor": 122329,
+    "bus": {
+      "pid": 122332,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfsettingsd": {
+      "pid": 122333,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfwm4": {
+      "pid": 122334,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfce4-panel": {
+      "pid": 122335,
+      "generation": 1,
+      "state": "running"
+    },
+    "xfdesktop": {
+      "pid": 122336,
+      "generation": 1,
+      "state": "running"
+    }
+  },
+  "single_instance": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "cannot prepare /root/lifox-desktop/sanitizer-results/run-9qddjdhp/session: Operation already in progress\n"
+  },
+  "x11_ready_after_bus_seconds": 0.06197974899987457,
+  "final_state": {
+    "supervisor": 122329,
+    "bus": {
+      "pid": 122428,
+      "generation": 2,
+      "state": "running"
+    },
+    "xfsettingsd": {
+      "pid": 122431,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfwm4": {
+      "pid": 122429,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfce4-panel": {
+      "pid": 122432,
+      "generation": 3,
+      "state": "running"
+    },
+    "xfdesktop": {
+      "pid": 122430,
+      "generation": 3,
+      "state": "running"
+    }
+  },
+  "daemon_sha256": "6ce360983f4e85202aa2ae710a992735c975a249cfa786a9c56659705b564f79",
+  "versions": [
+    "dbus-daemon=1.16.2-2",
+    "xfce4-panel=4.20.4-1",
+    "xfce4-settings=4.20.1-1",
+    "xfdesktop4=4.20.1-1",
+    "xfwm4=4.20.0-1",
+    "xvfb=2:21.1.16-1.3+deb13u4"
+  ]
+}

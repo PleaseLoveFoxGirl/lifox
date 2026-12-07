@@ -220,4 +220,9 @@ for lvl in $(printf '%s\n' "${LEVELS[@]}" | sort -nu); do
 	done
 done
 
+if ! make -C "$HERE" PREFIX="$PREFIX" all install; then
+	echo "error: native supervisor build/install failed" >&2
+	exit 1
+fi
+
 echo "desktop built into $PREFIX"

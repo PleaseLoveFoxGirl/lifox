@@ -1,0 +1,11 @@
+
+** (process:122294): WARNING **: 18:55:19.989: Failed to open CK session: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.ConsoleKit was not provided by any .service files
+** Message: 18:55:20.010: Starting lightdm-gtk-greeter 2.0.9 (Apr 21 2024, 10:42:26)
+** Message: 18:55:20.011: [Configuration] Reading file: /usr/share/lightdm/lightdm-gtk-greeter.conf.d/01_debian.conf
+** Message: 18:55:20.011: [Configuration] Reading file: /etc/lightdm/lightdm-gtk-greeter.conf
+
+(lightdm-gtk-greeter:122298): dbind-WARNING **: 18:55:20.097: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+** (lightdm-gtk-greeter:122298): WARNING **: 18:55:20.163: [PIDs] Failed to execute command: /usr/libexec/at-spi-bus-launcher
+
+** (lightdm-gtk-greeter:122298): WARNING **: 18:55:20.166: [PIDs] Failed to execute command: systemd

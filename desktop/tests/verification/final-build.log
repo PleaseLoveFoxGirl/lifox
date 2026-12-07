@@ -1,0 +1,17 @@
+make: Entering directory '/root/lifox-desktop/source'
+rm -f lifox-desktopd
+rm -rf __pycache__
+cc  -O2 -Wall -Wextra -Wpedantic -Werror  -o lifox-desktopd lifox-desktopd.c
+make: Leaving directory '/root/lifox-desktop/source'
+make: Entering directory '/root/lifox-desktop/source'
+./lifox-desktopd --check
+python3 -m py_compile desktop-test.py lightdm-test.py supervisor-negative-test.py
+bash -n lifox-xvfb.sh
+make: Leaving directory '/root/lifox-desktop/source'
+make: Entering directory '/root/lifox-desktop/source'
+install -D -m 0755 lifox-desktopd /opt/lifox-desktop/bin/lifox-desktopd
+install -D -m 0755 lifox-desktop /opt/lifox-desktop/bin/lifox-desktop
+install -D -m 0755 lifox-dbus /opt/lifox-desktop/libexec/lifox-dbus
+install -D -m 0755 lifox-xvfb.sh /opt/lifox-desktop/libexec/lifox-xvfb.sh
+install -D -m 0644 lightdm-xvfb.conf /opt/lifox-desktop/share/lifox/lightdm-xvfb.conf
+make: Leaving directory '/root/lifox-desktop/source'
