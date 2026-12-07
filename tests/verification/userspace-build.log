@@ -1,0 +1,4 @@
+strict userspace rebuild and comparison
+PASS mkfs -Werror and byte-identical
+PASS lifox-init -Werror and byte-identical (compile-only)
+PASS lifox-fs-test static -Werror and byte-identical

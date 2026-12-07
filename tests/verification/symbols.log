@@ -1,0 +1,13 @@
+lifox symbols: 495
+  ok  lifox_aead_seal
+  ok  lifox_aead_open
+  ok  lifox_aead_encrypt
+  ok  lifox_aead_decrypt
+  ok  lifox_chacha20_block
+  ok  lifox_sha256
+  ok  lifox_waddr_add
+  ok  lfx_read_payload
+  ok  lfx_write_payload
+  ok  lfx_release_inode
+  ok  lfs_file_operations
+  ok  lfs_dir_operations

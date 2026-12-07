@@ -26,17 +26,22 @@
 
 #define LFX_MAGIC		"LFXFS1"
 #define LFX_MAGIC_LEN		6
-#define LFX_VERSION		1
+#define LFX_VERSION_V1		1
+#define LFX_VERSION		2
 #define LFX_BSIZE		4096
-#define LFX_PAYLOAD		4080
+#define LFX_PAYLOAD_MAX		4080
+#define LFX_SEALED_PAYLOAD	4040 /* 24-byte random nonce + 16-byte tag */
+#define LFX_XNONCE		24
 #define LFX_TAG			16
 #define LFX_DIRENT_SIZE		408
 #define LFX_INODE_SIZE		256
 #define LFX_ROOT_INO		1
 #define LFX_EX_INLINE		8
-#define LFX_EX_PER_BLOCK	170	/* (4096 - 8) / 24 */
-#define LFX_DIRENT_PER_BLOCK	10	/* 4080 / 408 */
+#define LFX_EX_PER_BLOCK_MAX	170
+#define LFX_DIRENT_PER_BLOCK_MAX 10
+#define LFX_KNOWN_FLAGS		LFX_SB_SEALED
 #define LFX_BITMAP_BITS		(LFX_BSIZE * 8)
+#define LFX_SECTORS_PER_BLOCK	(LFX_BSIZE / 512)
 
 #define LFX_SB_SEALED		0x00000001U
 
@@ -125,6 +130,9 @@ struct lfx_sb_info {
 	u8			key[32];
 	struct mutex		lock;		/* metadata mutations */
 	u64			alloc_hint;
+	u32			payload;
+	u32			ex_per_block;
+	u32			dirent_per_block;
 };
 
 struct lfx_inode_info {
@@ -151,12 +159,12 @@ int lfx_write_payload(struct super_block *sb, u64 block, u64 owner, const void *
 int lfx_read_dinode(struct super_block *sb, u64 ino, struct lfx_dinode *out);
 int lfx_write_dinode(struct super_block *sb, u64 ino, const struct lfx_dinode *in);
 int lfx_alloc_block(struct super_block *sb, u64 *out);
-void lfx_free_block(struct super_block *sb, u64 block);
-int lfx_alloc_inode(struct super_block *sb, u64 *out);
+int lfx_free_block(struct super_block *sb, u64 block);
+int lfx_alloc_inode(struct super_block *sb, u16 mode, u64 *out);
+int lfx_release_inode(struct super_block *sb, u64 ino);
 struct inode *lfx_iget(struct super_block *sb, u64 ino);
 int lfx_sync_inode(struct inode *inode);
 int lfx_truncate(struct inode *inode, u64 newsize);
-void lfs_mark_dirty(struct super_block *sb);
 
 /* inode.c */
 int lfs_extent_lookup(struct inode *inode, u64 lb, u64 *logical,

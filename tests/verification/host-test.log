@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "checks": [
+    "existing-file-protection",
+    "bad-size-rejection",
+    "small-size-rejection",
+    "empty-password-rejection",
+    "independent-pbkdf2-sha256-4096",
+    "root-inode-byte-layout"
+  ]
+}

@@ -68,7 +68,7 @@ static void int_insert(struct lifox_int_rec *rec)
 static int int_scan(struct file *file, u8 *chunks, u32 max_chunks,
 		    u32 *nchunks, u8 root[32], u64 *size)
 {
-	struct lifox_sha256_state root_st;
+	lifox_sha256_ctx root_st;
 	u8 *buf;
 	loff_t pos = 0;
 	u32 n = 0;

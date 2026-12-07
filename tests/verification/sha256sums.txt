@@ -1,0 +1,5 @@
+8b5c498c05362ad9b336329eaf3737722a6f21bcdaf0bfb0a9966bc7d90c4148  /root/lifox-linux/arch/x86/boot/bzImage
+88dfbbd25dae3b3c36a80f68b94f2702f9604df13557cc0d6f368f8d9cb1ffac  /root/lifox-linux/vmlinux
+a9af0cfb871a9b9b37419d1f7e161e1468f94e12b2efed263df1af6dc851cfa5  /root/lifox-tools/mkfs.lifoxfs
+5f454d461027ab24a449a429eb6af61fcbf3fed3f5a7bf83fd241be2d34a4614  /root/lifox-tools/lifox-init
+7eda269a45fa9b2c89574424cc27b5ca61e7bd83e195fb3fcf85cc0b6813fd37  /root/lifox-tools/lifox-fs-test

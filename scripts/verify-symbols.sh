@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# 校验 vmlinux 中 Lifox 符号是否齐备（阈值取自 2026-12-06 的实测值）。
-# 用法: scripts/verify-symbols.sh /path/to/linux-tree [min-count]
+# Verify required Lifox code is linked into vmlinux, not merely present as source.
 set -euo pipefail
 
 tree=${1:-}
-min=${2:-300}
 [ -f "$tree/vmlinux" ] || { echo "no vmlinux in $tree" >&2; exit 2; }
 
-n=$(nm "$tree/vmlinux" | grep -ciE 'lifox|lfx_|lfs_' || true)
-printf 'lifox symbols: %s (min %s)\n' "$n" "$min"
-[ "$n" -ge "$min" ] || { echo "FAIL: symbol count below threshold" >&2; exit 1; }
-
-for s in lifox_aead_seal lifox_aead_open lifox_waddr_add lfs_mount; do
-	nm "$tree/vmlinux" | grep -qw "$s" && echo "  ok  $s" || echo "  MISSING $s"
+symbols=$(nm "$tree/vmlinux")
+count=$(printf '%s\n' "$symbols" | grep -ciE 'lifox|lfx_|lfs_' || true)
+printf 'lifox symbols: %s\n' "$count"
+missing=0
+for s in lifox_aead_seal lifox_aead_open lifox_aead_encrypt lifox_aead_decrypt \
+	lifox_chacha20_block lifox_sha256 lifox_waddr_add \
+	lfx_read_payload lfx_write_payload lfx_release_inode \
+	lfs_file_operations lfs_dir_operations; do
+	if printf '%s\n' "$symbols" | grep -w "$s" >/dev/null; then
+		echo "  ok  $s"
+	else
+		echo "  MISSING $s" >&2
+		missing=1
+	fi
 done
+exit "$missing"
