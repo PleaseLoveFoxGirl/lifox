@@ -61,6 +61,11 @@ enum fid_type {
 	 */
 	FILEID_BTRFS_WITH_PARENT_ROOT = 0x4f,
 
+	/* FoxFS uses the identical inherited file-handle encoding. */
+	FILEID_FOXFS_WITHOUT_PARENT = FILEID_BTRFS_WITHOUT_PARENT,
+	FILEID_FOXFS_WITH_PARENT = FILEID_BTRFS_WITH_PARENT,
+	FILEID_FOXFS_WITH_PARENT_ROOT = FILEID_BTRFS_WITH_PARENT_ROOT,
+
 	/*
 	 * 32 bit block number, 16 bit partition reference,
 	 * 16 bit unused, 32 bit generation number.

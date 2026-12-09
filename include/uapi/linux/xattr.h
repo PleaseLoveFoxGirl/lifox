@@ -39,6 +39,9 @@ struct xattr_args {
 #define XATTR_BTRFS_PREFIX "btrfs."
 #define XATTR_BTRFS_PREFIX_LEN (sizeof(XATTR_BTRFS_PREFIX) - 1)
 
+#define XATTR_FOXFS_PREFIX "foxfs."
+#define XATTR_FOXFS_PREFIX_LEN (sizeof(XATTR_FOXFS_PREFIX) - 1)
+
 #define XATTR_HURD_PREFIX "gnu."
 #define XATTR_HURD_PREFIX_LEN (sizeof(XATTR_HURD_PREFIX) - 1)
 

@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config LFOXFS_FS
+	bool
+	default y
+	select BUFFER_HEAD
+	select JBD2
+	select CRC16
+	select CRC32
+	select FS_IOMAP
+	select FS_ENCRYPTION_ALGS if FS_ENCRYPTION
+	help
+	  The on-disk format is based on extent maps and supports 48-bit
+	  physical block numbers.  The lfoxfs filesystem also supports delayed
+	  allocation, persistent preallocation, high resolution time stamps,
+	  and a number of other features to improve performance and speed
+	  up fsck time.  For more information, please see the web pages at
+	  http://lfoxfs.wiki.kernel.org.
+
+	  To compile this file system support as a module, choose M here. The
+	  module will be called lfoxfs.
+
+	  If unsure, say N.
+
+config LFOXFS_FS_POSIX_ACL
+	bool "Lfoxfs POSIX Access Control Lists"
+	depends on LFOXFS_FS
+	select FS_POSIX_ACL
+	help
+	  POSIX Access Control Lists (ACLs) support permissions for users and
+	  groups beyond the owner/group/world scheme.
+
+	  If you don't know what Access Control Lists are, say N
+
+config LFOXFS_FS_SECURITY
+	bool "Lfoxfs Security Labels"
+	depends on LFOXFS_FS
+	help
+	  Security labels support alternative access control models
+	  implemented by security modules like SELinux.  This option
+	  enables an extended attribute handler for file security
+	  labels in the lfoxfs filesystem.
+
+	  If you are not using a security module that requires using
+	  extended attributes for file security labels, say N.
+
+config LFOXFS_DEBUG
+	bool "Lfoxfs debugging support"
+	depends on LFOXFS_FS
+	help
+	  Enables run-time debugging support for the lfoxfs filesystem.
+
+	  If you select Y here, then you will be able to turn on debugging
+	  using dynamic debug control for mb_debug() / ext_debug() msgs.
+
+config LFOXFS_KUNIT_TESTS
+	tristate "KUnit tests for lfoxfs" if !KUNIT_ALL_TESTS
+	depends on LFOXFS_FS && KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This builds the lfoxfs KUnit tests.
+
+	  KUnit tests run during boot and output the results to the debug log
+	  in TAP format (https://testanything.org/). Only useful for kernel devs
+	  running KUnit test harness and are not for inclusion into a production
+	  build.
+
+	  For more information on KUnit and unit tests in general please refer
+	  to the KUnit documentation in Documentation/dev-tools/kunit/.
+
+	  If unsure, say N.
