@@ -15,7 +15,7 @@
 
 > [!WARNING]
 > **Lifox 目前仍是研究、教学与安全实验版本，不是可直接投产的发行版。**
-> 当前通过的是特定 x86_64 配置的 QEMU 冒烟测试，不等同于硬件兼容性验证、模糊测试、并发压力测试或完整安全审计。
+> 当前通过的是特定 x86_64 配置的 QEMU 与单台 VirtIO 实验机验证，不等同于硬件兼容性验证、模糊测试、并发压力测试或完整安全审计。
 
 ## 项目概览
 
@@ -28,8 +28,9 @@ Lifox 基于上游 Linux 内核，围绕“减少遗留攻击面、保留明确�
 | 上游基线 | `lifox-base-20261129`（`4f069ab1ec24`） |
 | 核心改造 | `600bebac5d57`（`lifox: build hardened IPv4-only modular kernel`） |
 | 开发分支 | `lifox/hardened-20261129` |
-| 已验证平台 | QEMU x86_64 |
-| 内核标识 | `7.4.0-rc4-lifox-01055-g600bebac5d57` |
+| 已验证平台 | QEMU x86_64／TCG；Vultr VirtIO 实验机 |
+| 内核标识 | 硬化基线 `7.4.0-rc4-lifox-01055-g600bebac5d57`；M0 实测 `7.4.0-rc4-lifox-ge08fdcdd1710-dirty` |
+| M0 存储实现 | `e637a1849c6c`（LfoxFS／FoxFS 内建、独立格式与双盘验证） |
 
 ## 当前已落地
 
@@ -46,7 +47,114 @@ Lifox 基于上游 Linux 内核，围绕“减少遗留攻击面、保留明确�
 
 核心配置见 [`linux-native-ai.config`](./linux-native-ai.config)，IPv6 失败关闭实现见 [`net/core/no_ipv6.c`](./net/core/no_ipv6.c)。
 
-## 验证结果
+## 2026-12-10：LfoxFS / FoxFS M0 存储闭环
+
+本次实现提交为 `e637a1849c6cd1901de3013dd519cbf88026fea1`。目标不是用一夜时间伪造两个生产级存储引擎，而是先建立**可复现构建、独立磁盘格式、真实启动、真实格式化、读写与重挂验证**的 M0 闭环。
+
+### 实现与磁盘格式
+
+| 文件系统 | 成熟实现来源 | VFS 名称 | 独立磁盘标识 | M0 继承能力 |
+| --- | --- | --- | --- | --- |
+| LfoxFS | ext4 | `lfoxfs` | 16 位超级块魔数 `0x4C46` | extent、日志、稀疏／大文件、ACL、扩展属性、元数据校验 |
+| FoxFS | btrfs | `foxfs` | `_FOXFS_M`，小端数值 `0x4D5F5346584F465F` | CoW、数据和元数据校验、extent、子卷、快照及多设备框架 |
+
+另有 `FOXFS_SUPER_MAGIC = 0x464F5846`，用于 `statfs` 标识。上述能力来自各自成熟上游实现；**列入继承范围不代表所有高级功能均已在 M0 上重新验收**。
+
+两套文件系统的主 Kconfig 符号均为无提示 `bool` 且 `default y`，因此当前研究配置始终内建：
+
+```text
+CONFIG_LFOXFS_FS=y
+CONFIG_LFOXFS_FS_POSIX_ACL=y
+CONFIG_LFOXFS_FS_SECURITY=y
+CONFIG_FOXFS_FS=y
+CONFIG_FOXFS_FS_POSIX_ACL=y
+```
+
+原 ext4 与 btrfs 源码保留，不与新名称混用。LfoxFS 对继承代码中的全局符号做了独立命名空间处理，包括不带原 `ext4` 前缀、在最终链接时才可能冲突的符号。FoxFS 使用动态分配的 `/dev/foxfs-control` 控制设备、`foxfs.` 扩展属性前缀，并沿用相同的文件句柄编码。
+
+主要内核改动位置：
+
+- `fs/lfoxfs/`、`fs/foxfs/`；
+- `include/uapi/linux/lfoxfs.h`、`foxfs.h`、`foxfs_tree.h`；
+- `include/uapi/linux/magic.h`、`xattr.h`；
+- `include/linux/foxfs.h`、`exportfs.h`；
+- `include/trace/events/lfoxfs.h`、`foxfs.h`；
+- `fs/Kconfig`、`fs/Makefile`、`linux-native-ai.config`；
+- `Documentation/filesystems/lfoxfs-foxfs-m0.rst`。
+
+### 专用用户态工具
+
+标准 ext4／btrfs 工具不认识新魔数，不能混用。此次在 B001 的独立源码树中修改并构建工具，安装前缀分别为 `/opt/lfoxfs` 与 `/opt/foxfs`，没有覆盖发行版默认工具。
+
+| 工具树 | 上游基线 | 本次构建机本地派生提交 | 必要改动 |
+| --- | --- | --- | --- |
+| `e2fsprogs` | `76b5934` | `1f1762aa24e10d6f7afb1dd63b2054c7bd3ae9b0` | `EXT2_SUPER_MAGIC` 改为 `0x4C46`，使格式化及校验和计算原生使用 LfoxFS 魔数 |
+| `btrfs-progs` | `b32e966` | `c732915eda6811673cfd33fed2d98f143859e061` | 磁盘 `BTRFS_MAGIC` 定义改为 FoxFS 值；控制设备改为 `/dev/foxfs-control` |
+
+这些用户态派生提交目前只保存在构建机，尚未冒充已经发布的独立 GitHub 仓库。对应源码路径为 `/usr/src/lifox-stack/e2fsprogs` 与 `/usr/src/lifox-stack/btrfs-progs`。
+
+LfoxFS 的 `mkfs.lfoxfs` 使用专用 `mke2fs -t ext4`；FoxFS 的 `mkfs.foxfs` 链接到专用 `mkfs.btrfs`。魔数在格式化时写入并参与正常校验和计算，不是事后修改镜像字节。
+
+```bash
+# 示例会清空目标设备，只允许用于明确的实验盘。
+/opt/lfoxfs/sbin/mkfs.lfoxfs -F -L LFOXFS_TEST /dev/vdb1
+/opt/foxfs/bin/mkfs.foxfs -f -L FOXFS_TEST /dev/vdc1
+
+mount -t lfoxfs /dev/vdb1 /mnt/G_A
+mount -t foxfs /dev/vdc1 /mnt/G_B
+```
+
+只读检查分别使用 `/opt/lfoxfs/sbin/e2fsck -fn` 与 `/opt/foxfs/bin/btrfs check --readonly`。负向测试确认标准 `dumpe2fs` 和标准 btrfs 工具均拒绝新格式。
+
+### 构建与验证证据
+
+本次实际构建产物标识为：
+
+```text
+7.4.0-rc4-lifox-ge08fdcdd1710-dirty
+```
+
+`-dirty` 来自构建时尚未提交的工作树状态，不代表当前 Git 工作树仍有未提交修改。
+
+| 阶段 | 实际覆盖 | 结果 |
+| --- | --- | --- |
+| 独立目录构建 | `fs/lfoxfs/`、`fs/foxfs/` 分别编译 | PASS |
+| 完整内核 | 全量链接、bzImage、模块安装、模块签名 | PASS |
+| 工具与格式 | 两个镜像格式化、独立魔数、FoxFS 超级块校验和、专用只读 fsck | PASS |
+| QEMU／TCG | 两块 512MiB VirtIO 镜像；内建注册、挂载、读写、16MiB 密集文件、1TiB 稀疏文件、SHA-256、卸载重挂 | `QEMU_TEST_RESULT=PASS` |
+| G001 第一轮 | `G_A=/dev/vdb1=LfoxFS`，`G_B=/dev/vdc1=FoxFS` | PASS |
+| G001 第二轮互换 | `G_A=/dev/vdb1=FoxFS`，`G_B=/dev/vdc1=LfoxFS` | PASS |
+| G001 最终重启 | 新内核默认启动、fstab 自动挂载、重启后数据与稀疏文件复核 | PASS |
+
+每一轮 G001 实体盘测试均包括：
+
+1. 指定设备与根盘隔离检查，禁止操作系统盘 `vda`；
+2. 格式化、挂载、目录、硬链接、符号链接、重命名和权限操作；
+3. 32MiB 随机数据写入及 SHA-256 复核；
+4. 1TiB 稀疏文件末端 4KiB 写入与重挂后逐字节比较；
+5. 16MiB fio 同步 direct-I/O、`crc32c` 数据验证，`err=0`；
+6. 卸载后专用工具只读检查，再挂载并复核全部持久化数据。
+
+证据保存在：
+
+- B001：`/root/lifox-night/full-build.log`、`qemu-m0.log`、`FINAL-STATUS.txt`；
+- B001：`/root/lifox-night/g001-m0-results.tar.gz`；
+- G001：`/root/lifox-night/round1.log`、`round2.log`、`round*-fsck-*.log`、`fio-round*.log`、`FINAL-STATUS.txt`。
+
+当前 G001 保留第二轮布局：`/dev/vdb1`（40G）以 FoxFS 挂载于 `/mnt/G_A`，`/dev/vdc1`（10G）以 LfoxFS 挂载于 `/mnt/G_B`。旧 Debian 内核仍保留为 GRUB 救援入口。
+
+### M0 明确未覆盖
+
+- 这不是两个从零设计的新存储引擎，也不是生产级稳定性声明；
+- 尚未实现规划的 128 位 Lifox 对象命名空间及对应新磁盘结构；
+- 尚未完成 rootfs／initramfs `switch_root`、GRUB 直接识别新格式；
+- 尚未完成 xfstests 全量、掉电／掉盘、故障注入、KASAN／KCSAN／UBSAN、模糊测试与长稳矩阵；
+- 标准 libblkid 尚不识别两个新魔数，因此实验机 fstab 暂用受控设备路径，待 libblkid 支持后再切换 UUID；
+- FoxFS 的快照、多设备、修复等继承能力仍需逐项独立验收。
+
+后续顺序应为：用户态工具版本化发布与 libblkid 适配 → xfstests／故障注入／掉电矩阵 → 对象命名空间及磁盘格式 v1 → rootfs 与启动链集成。
+
+## 早期硬化验证结果
 
 最终 QEMU 日志以 `TEST_RESULT=PASS` 结束，覆盖以下行为：
 
@@ -64,7 +172,7 @@ Lifox 基于上游 Linux 内核，围绕“减少遗留攻击面、保留明确�
 准备常见的 Linux 内核构建依赖，然后使用独立输出目录，避免污染源码树：
 
 ```bash
-git clone https://github.com/LoveFoxxo/lifox.git
+git clone https://github.com/PleaseLoveFoxGirl/lifox.git
 cd lifox
 git submodule update --init
 
@@ -114,10 +222,10 @@ git submodule update --init
 
 | 路径 | 用途 | 是否作为源码推送 |
 | --- | --- | --- |
-| `/tmp/lifox` | **实际修改的 Linux 源码与 Git 仓库** | 是，仅跟踪文件 |
-| `/tmp/lifox-baseline-20261129` | 设计文档、原始配置与校验值 | 否 |
-| `/tmp/lifox-build` | `O=` 独立编译输出、日志和模块中间产物 | 否 |
-| `/tmp/lifox-test` | initramfs、ext4 镜像、安装树与 QEMU 日志 | 否 |
+| B001 `/usr/src/lifox-stack/lifox` | **实际修改的 Linux 源码与 Git 仓库** | 是，仅跟踪文件 |
+| B001 `/usr/src/lifox-stack/lifox-build` | `O=` 独立编译输出与模块中间产物 | 否 |
+| B001 `/usr/src/lifox-stack/lifox-test/qemu-m0` | M0 initramfs、双文件系统镜像与 QEMU 环境 | 否 |
+| B001／G001 `/root/lifox-night` | 构建、启动、格盘、fio、fsck、重启证据与断点状态 | 否 |
 
 `lib_math/` 和 `lib_security/` 现已作为独立 Git 子模块纳入主仓库，参考源码快照不会混入内核历史；`hd.docx` 与 `dh.docx` 仍是本地设计材料，并通过 `.git/info/exclude` 排除。参考库被纳入版本管理不表示已经完成内核集成。
 
